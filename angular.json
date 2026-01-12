@@ -3,5 +3,31 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
+    "primeng-sieve-adapter": {
+      "projectType": "library",
+      "root": "projects/primeng-sieve-adapter",
+      "sourceRoot": "projects/primeng-sieve-adapter/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/primeng-sieve-adapter/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/primeng-sieve-adapter/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "projects/primeng-sieve-adapter/tsconfig.spec.json"
+          }
+        }
+      }
+    }
   }
 }
