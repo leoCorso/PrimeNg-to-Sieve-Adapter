@@ -3,37 +3,17 @@ import { inject, Injectable } from '@angular/core';
 import { FilterMetadata } from '../interfaces/filtermeta';
 import { SortMeta } from '../interfaces/sortmeta';
 import { DatePipe } from '@angular/common';
+import { operatorMap } from '../operator-mapping';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SieveParamsBuilder {
-  primeNgToSieveMap = new Map<string, string>();
   datePipe = inject(DatePipe);
 
-  constructor() {
-    if (this.primeNgToSieveMap.size === 0) {
-      this.initMap();
-    }
-  }
-  private dateMatchModes = ['dateIs', 'dateBefore', 'dateAfter', 'dateIsNot']
-  private initMap(): void {
-    this.primeNgToSieveMap.set('startsWith', '_=*');
-    this.primeNgToSieveMap.set('contains', '@=*');
-    this.primeNgToSieveMap.set('endsWith', '_-=*');
-    this.primeNgToSieveMap.set('equals', '==');
-    this.primeNgToSieveMap.set('notEquals', '!=*');
-    this.primeNgToSieveMap.set('in', '=='); // Needs special handle since its just contains with ors
-    this.primeNgToSieveMap.set('lt', '<');
-    this.primeNgToSieveMap.set('lte', '<=');
-    this.primeNgToSieveMap.set('gt', '>');
-    this.primeNgToSieveMap.set('before', '<');
-    this.primeNgToSieveMap.set('after', '>');
-    this.primeNgToSieveMap.set('dateIs', '==');
-    this.primeNgToSieveMap.set('dateBefore', '<')
-    this.primeNgToSieveMap.set('dateAfter', '>')
-    this.primeNgToSieveMap.set('dateIsNot', '!=*')
-  }
+  constructor() {}
+  private dateMatchModes = ['dateIs', 'dateBefore', 'dateAfter', 'dateIsNot', 'dateBetween']
+
   public extractFilters(filters: { [fieldName: string]: FilterMetadata | FilterMetadata[] | undefined; }, existingParams?: HttpParams): HttpParams | undefined {
     if (!filters) {
       return;
@@ -56,25 +36,33 @@ export class SieveParamsBuilder {
             const filterOperator = filter.operator;
             let filterValue = filter.value;
             const matchMode = filter.matchMode;
-            const sieveFilterMode = this.primeNgToSieveMap.get(matchMode!); // Get the sieve filter mapping
+            const sieveFilterMode = operatorMap.get(matchMode!); // Get the sieve filter mapping
             if (sieveFilterMode) { // If mapping found
               if (matchMode === 'in' && Array.isArray(filterValue)) { // If using mutl select filter
                 filterValue = filterValue.join('|');
               }
               if(this.dateMatchModes.includes(matchMode!)){
                 if(matchMode === 'dateIs'){
-                  let startDate = this.datePipe.transform(filterValue, `yyyy-MM-ddT00:00:00.0`);
-                  let endDate = this.datePipe.transform(filterValue, 'yyyy-MM-ddT23:59:59.999');
-                  let dateStartFilter = `${field}>=${startDate}`;
-                  let dateEndFilter = `${field}<=${endDate}`;
+                  const startDate = this.datePipe.transform(filterValue, `yyyy-MM-ddT00:00:00.0`);
+                  const endDate = this.datePipe.transform(filterValue, 'yyyy-MM-ddT23:59:59.999');
+                  const dateStartFilter = `${field}>=${startDate}`;
+                  const dateEndFilter = `${field}<=${endDate}`;
                   filtersStringList.push(dateStartFilter);
                   filtersStringList.push(dateEndFilter);
                 }
                 else if(matchMode === 'dateIsNot') {
-                  let startDate = this.datePipe.transform(filterValue, `yyyy-MM-ddT00:00:00.0`);
-                  let endDate = this.datePipe.transform(filterValue, 'yyyy-MM-ddT23:59:59.999');
-                  let dateStartFilter = `${field}<=${startDate}|`;
-                  let dateEndFilter = `${field}>=${endDate}`;
+                  const startDate = this.datePipe.transform(filterValue, `yyyy-MM-ddT00:00:00.0`);
+                  const endDate = this.datePipe.transform(filterValue, 'yyyy-MM-ddT23:59:59.999');
+                  const dateStartFilter = `${field}<=${startDate}|`;
+                  const dateEndFilter = `${field}>=${endDate}`;
+                  filtersStringList.push(dateStartFilter);
+                  filtersStringList.push(dateEndFilter);       
+                }
+                else if(matchMode === 'dateBetween'){
+                  const startDate = this.datePipe.transform(filterValue[0], 'yyyy-MM-ddT00:00:00.0');
+                  const endDate = this.datePipe.transform(filterValue[1], 'yyyy-MM-ddT23:59:59.999');
+                  const dateStartFilter = `${field}<=${startDate}|`;
+                  const dateEndFilter = `${field}>=${endDate}`;
                   filtersStringList.push(dateStartFilter);
                   filtersStringList.push(dateEndFilter);       
                 }
